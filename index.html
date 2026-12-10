@@ -456,7 +456,16 @@ function checkAnswer(){
     var wrong = (st.marks[k] !== ex);
     if(wrong) ok = false;
     paintChunk(btns[k], ex);
-    if(wrong) btns[k].classList.add('miss');
+    if(wrong){
+      btns[k].classList.add('miss');
+      // きみの こたえと せいかいを ならべて みせる
+      var mine = st.marks[k] ? L[st.marks[k]] : 'なし';
+      var right = ex ? L[ex] : 'なし';
+      btns[k].lastChild.innerHTML = '';
+      btns[k].lastChild.appendChild(document.createTextNode('きみ：' + mine));
+      btns[k].lastChild.appendChild(document.createElement('br'));
+      btns[k].lastChild.appendChild(document.createTextNode('せいかい：' + right));
+    }
     btns[k].classList.add('locked');
   });
   if(ok){

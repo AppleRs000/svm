@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主語・述語さがし</title>
+<style>
+:root{--bg:#f3fbef;--ink:#2b2f3a;--main:#2eaa5a;--main-d:#208443;--line:#d3ead0;--warm:#ff8f3f;
+ --s-bg:#ffe3c7;--s-bd:#ff8f3f;--p-bg:#d6e6ff;--p-bd:#3f8cff;--m-bg:#d9f4df;--m-bd:#2eaa5a;--ng:#e5484d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif;font-size:18px;line-height:1.6}
+#app{max-width:640px;margin:0 auto;padding:12px;min-height:100vh}
+h1{margin:8px 0 4px;text-align:center;font-size:2rem;color:var(--main-d);letter-spacing:.06em}
+.lead{text-align:center;margin:0 0 12px}
+.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 0 rgba(0,0,0,.08);margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1.1rem}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;cursor:pointer;border:none;border-radius:14px;padding:10px 14px;color:#fff;background:var(--main);box-shadow:0 3px 0 var(--main-d);touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--main-d)}
+button:disabled{cursor:default}
+.grade{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:none;font-size:1.2rem;padding:12px 4px}
+.grade.sel{background:var(--main);border-color:var(--main);color:#fff}
+.big{display:block;width:100%;font-size:1.4rem;padding:14px;margin-top:8px}
+.plain{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:none}
+.warm{background:var(--warm);box-shadow:0 3px 0 #d9701f}
+.best{text-align:center;font-size:1.1rem;margin:10px 0 0}
+.best b{color:var(--main-d);font-size:1.5rem}
+.rules{margin:0;padding-left:1.2em;font-size:.95rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;font-size:.95rem;flex-wrap:wrap}
+.pill{background:#fff;border-radius:999px;padding:3px 12px;box-shadow:0 2px 0 rgba(0,0,0,.08);white-space:nowrap}
+.pill b{font-size:1.25rem;color:var(--main-d)}
+.pillbtn{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 2px 0 rgba(0,0,0,.08);border-radius:999px;padding:3px 12px;font-size:.95rem}
+.pillbtn:active{box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .box{background:#fff;border-radius:20px;padding:20px 18px;max-width:360px;width:100%;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.modal h2{margin:0 0 4px;font-size:1.3rem}
+.modal p{margin:0 0 6px;font-size:1rem}
+.ask{background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 3px 0 rgba(0,0,0,.08);margin-bottom:10px;font-size:1rem}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{border-radius:999px;padding:1px 10px;font-size:.85rem;border:2px solid #ccc;background:#fff}
+.chip.s{background:var(--s-bg);border-color:var(--s-bd)}
+.chip.p{background:var(--p-bg);border-color:var(--p-bd)}
+.chip.m{background:var(--m-bg);border-color:var(--m-bd)}
+.sentbox{background:#fff;border-radius:20px;padding:16px 12px;box-shadow:0 3px 0 rgba(0,0,0,.08);margin-bottom:12px}
+.sent{display:flex;flex-wrap:wrap;gap:10px 8px}
+.ck{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:3.2em;min-height:64px;padding:6px 10px;border:3px solid #d8d8d8;background:#fff;color:var(--ink);box-shadow:none;border-radius:14px;font-size:1.3rem;line-height:1.3}
+.ck:active{transform:none;box-shadow:none}
+.ck small{display:block;font-size:.7rem;min-height:1em;margin-top:2px;color:#555}
+.ck.s{background:var(--s-bg);border-color:var(--s-bd)}
+.ck.p{background:var(--p-bg);border-color:var(--p-bd)}
+.ck.m{background:var(--m-bg);border-color:var(--m-bd)}
+.ck.miss{outline:3px dashed var(--ng);outline-offset:2px}
+.ck.locked{cursor:default}
+.fb{margin:0 0 10px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.fb .v{font-size:1.4rem;font-weight:bold;margin:0}
+.fb .v.ok{color:var(--main)}.fb .v.ng{color:var(--ng)}
+.fb .e{margin:4px 0 0;font-size:1rem}
+.result{text-align:center}
+.result .face{font-size:3.2rem;margin:0}
+.result .num{font-size:3rem;color:var(--main-d);font-weight:bold;margin:0}
+.newrec{color:var(--ng);font-weight:bold;font-size:1.2rem}
+.foot{text-align:center;font-size:.8rem;color:#777;margin-top:16px}
+
+/* ---- プリント ---- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar button{flex:1;min-width:140px}
+.sheet{background:#fff;color:#000;padding:18px 20px;margin-bottom:14px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.15);font-size:14px;line-height:1.7}
+.sheet h3{margin:0 0 6px;font-size:1.35em;text-align:center;letter-spacing:.1em}
+.sheet .info{display:flex;justify-content:space-between;gap:10px;font-size:.95em;margin-bottom:8px;border-bottom:2px solid #000;padding-bottom:6px}
+.sheet .info span{flex:1}
+.sheet .lead2{margin:0 0 10px;font-size:.95em}
+.sheet .pq{margin:0 0 10px;line-height:2.5;break-inside:avoid;page-break-inside:avoid}
+.sheet .pq .c{margin-right:.55em;display:inline-block}
+.sheet .u-s{text-decoration:underline solid #000;text-decoration-thickness:2px;text-underline-offset:6px}
+.sheet .u-p{text-decoration:underline double #000;text-decoration-thickness:2px;text-underline-offset:6px}
+.sheet .u-m{text-decoration:underline wavy #000;text-decoration-thickness:1.5px;text-underline-offset:6px}
+.sheet .legendp{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 10px;font-size:.92em}
+.sheet .legendp span.k{display:inline-block;min-width:3em;text-align:center}
+.sheet .why2{font-size:.85em;color:#444;margin:0 0 8px 1.6em}
+.sheet .note{text-align:right;font-size:.8em;color:#666;margin-top:6px}
+
+@media print{
+  @page{size:A4 portrait;margin:14mm}
+  body{background:#fff;font-size:12pt}
+  #app{max-width:none;padding:0;min-height:0}
+  #app > section:not(#screen-print){display:none!important}
+  .toolbar,.foot,.modal{display:none!important}
+  .sheet{box-shadow:none;border-radius:0;margin:0;padding:0;font-size:12.5pt}
+  .sheet.page1{page-break-after:always;break-after:page}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- スタート画面 -->
+  <section id="screen-start">
+    <h1>主語・述語さがし</h1>
+    <p class="lead" id="leadTxt">ぶんを タップして いろを ぬろう！</p>
+    <div class="card">
+      <h2>がくねんを えらんでね</h2>
+      <div class="grades" id="grades"></div>
+      <p class="best" id="bestline"></p>
+    </div>
+    <div class="card">
+      <h2>あそびかた</h2>
+      <ul class="rules" id="rules"></ul>
+    </div>
+    <button class="big" id="startBtn">スタート！</button>
+    <button class="big plain" id="printBtn">プリントを つくる</button>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="screen-game" hidden>
+    <div class="top">
+      <button class="pillbtn" id="gradeLabel" type="button" aria-haspopup="dialog"></button>
+      <span class="pill">もんだい <b id="qNo">1</b>/10</span>
+      <span class="pill">れんぞく <b id="streak">0</b></span>
+    </div>
+    <div class="ask">
+      <div id="askTxt"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="sentbox"><div class="sent" id="sent"></div></div>
+    <div class="fb" id="fb" hidden>
+      <p class="v" id="fbV"></p>
+      <p class="e" id="fbE"></p>
+    </div>
+    <button class="big" id="checkBtn">こたえあわせ</button>
+    <button class="big warm" id="nextBtn" hidden>つぎへ</button>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="screen-result" hidden>
+    <div class="card result">
+      <p class="face" id="rFace"></p>
+      <h2 id="rTitle"></h2>
+      <p class="num"><span id="rScore">0</span> / 10</p>
+      <p>いま つづいて いる れんぞく せいかい： <b id="rStreak">0</b></p>
+      <p class="newrec" id="rNew" hidden>しんきろく！すごい！</p>
+      <p id="rBest"></p>
+    </div>
+    <button class="big" id="againBtn">もういちど</button>
+    <button class="big plain" id="printBtn2">プリントを つくる</button>
+    <button class="big plain" id="backBtn">がくねんを えらびなおす</button>
+  </section>
+
+  <!-- プリント画面 -->
+  <section id="screen-print" hidden>
+    <div class="toolbar">
+      <button id="doPrint">いんさつする</button>
+      <button class="plain" id="reroll">ちがう もんだいに する</button>
+      <button class="plain" id="printBack">もどる</button>
+    </div>
+    <div id="sheets"></div>
+  </section>
+
+  <p class="foot">主語・述語さがし ／ 国語サイト</p>
+</div>
+
+<!-- かくにん ダイアログ -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" hidden>
+  <div class="box">
+    <h2 id="mTitle">ゲームを どうしますか？</h2>
+    <p>「おわる」を おすと、いまの もんだいは おわって、がくねんを えらぶ がめんに もどるよ。</p>
+    <button class="big" id="mContinue">つづける</button>
+    <button class="big plain" id="mQuit">おわる</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var KEY = 'kokugo_shugo_v1';
+var ROUND = 10;
+
+/* ---------- もんだい ----------
+   「ぶんせつ/やくわり」を | でつなぐ。 s=主語  p=述語  m=修飾語 */
+// 1・2年（しゅご・じゅつご だけを とう）
+var Q1 = [
+ 'ねこが/s|にわを/m|あるく。/p',
+ 'いぬが/s|ほえる。/p',
+ 'わたしは/s|ほんを/m|よむ。/p',
+ 'ことりが/s|きの うえで/m|なく。/p',
+ 'おとうさんは/s|あさ/m|はやく/m|おきる。/p',
+ 'はなが/s|さいた。/p',
+ 'あめが/s|ふって いる。/p',
+ 'ぼくは/s|プールで/m|およぐ。/p',
+ 'さくらの/m|はなが/s|さいた。/p',
+ 'あかい/m|りんごが/s|おちた。/p',
+ 'ともだちは/s|げんきだ。/p',
+ 'わたしたちは/s|みんなで/m|うたを/m|うたう。/p',
+ 'うさぎが/s|にんじんを/m|たべる。/p',
+ 'そらが/s|あおい。/p',
+ 'わたしの/m|いもうとは/s|かわいい。/p',
+ 'おばあちゃんが/s|ケーキを/m|つくった。/p',
+ 'くもが/s|ゆっくり/m|ながれる。/p',
+ 'たろうくんも/s|はしって いる。/p',
+ 'つきが/s|でた。/p',
+ 'せんせいは/s|やさしい。/p',
+ 'かえるが/s|いけに/m|とびこんだ。/p',
+ 'ぼくの/m|いえは/s|あたらしい。/p',
+ 'おにいさんが/s|ボールを/m|なげた。/p',
+ 'かめは/s|のろのろ/m|あるく。/p',
+ 'ちょうちょが/s|ひらひら/m|とんで いる。/p',
+ 'わたしは/s|ともだちと/m|あそんだ。/p',
+ 'ゆきが/s|ふって きた。/p',
+ 'あの/m|ひとは/s|だれですか。/p',
+ 'いちごは/s|あまい。/p',
+ 'こどもたちが/s|こうえんで/m|あそんで いる。/p'
+];
+// 3・4年（主語・述語・修飾語）
+var Q2 = [
+ 'ねこが/s|にわを/m|ゆっくり/m|歩く。/p',
+ '弟は/s|公園で/m|元気に/m|遊ぶ。/p',
+ 'あざやかな/m|花が/s|たくさん/m|さいた。/p',
+ 'わたしは/s|昨日/m|図書館で/m|本を/m|借りた。/p',
+ '兄が/s|大きな/m|声で/m|歌う。/p',
+ '山の/m|上に/m|雲が/s|うかんで いる。/p',
+ '雨が/s|しとしと/m|ふって いる。/p',
+ '先生は/s|いつも/m|やさしく/m|話す。/p',
+ 'ぼくの/m|犬は/s|とても/m|かしこい。/p',
+ 'お母さんが/s|台所で/m|おいしい/m|カレーを/m|作った。/p',
+ '小鳥が/s|木の上で/m|かわいい/m|声で/m|鳴く。/p',
+ 'ゆうびん屋さんが/s|毎朝/m|手紙を/m|とどける。/p',
+ '妹は/s|すぐに/m|泣く。/p',
+ '冬の/m|朝は/s|とても/m|寒い。/p',
+ '運動会が/s|もうすぐ/m|始まる。/p',
+ 'ぼくは/s|ゆうべ/m|早く/m|ねた。/p',
+ 'あの/m|店の/m|パンは/s|おいしい。/p',
+ 'わたしたちは/s|校庭で/m|かけっこを/m|した。/p',
+ '北風が/s|ひゅうひゅうと/m|ふく。/p',
+ 'クラスの/m|みんなが/s|元気に/m|あいさつを/m|した。/p',
+ 'お姉さんは/s|ピアノを/m|じょうずに/m|ひく。/p',
+ '台風が/s|ゆっくりと/m|近づいて きた。/p',
+ '子どもたちが/s|水そうの/m|魚を/m|じっと/m|見つめる。/p',
+ '夕日が/s|西の/m|空に/m|しずむ。/p',
+ 'おじいさんは/s|毎日/m|畑を/m|たがやす。/p',
+ '赤い/m|ぼうしが/s|風で/m|とんだ。/p',
+ '母は/s|いつも/m|笑顔だ。/p',
+ '川の/m|水が/s|きれいだ。/p',
+ 'ぼくも/s|いっしょに/m|行く。/p',
+ 'ふしぎな/m|話を/m|祖父が/s|教えて くれた。/p'
+];
+// 5・6年（主語・述語・修飾語）
+var Q3 = [
+ 'きのうの/m|夜、/m|大きな/m|地震が/s|おきた。/p',
+ 'わたしの/m|ふるさとには/m|美しい/m|海が/s|ある。/p',
+ '姉は/s|大学で/m|経済を/m|熱心に/m|学んで いる。/p',
+ '図書館では/m|多くの/m|人が/s|静かに/m|本を/m|読んで いる。/p',
+ 'この/m|町の/m|祭りは/s|百年以上/m|前から/m|続いて いる。/p',
+ '夜空に/m|無数の/m|星が/s|かがやいて いる。/p',
+ 'かれは/s|いつも/m|友だちの/m|ために/m|一生けんめい/m|働く。/p',
+ '台風の/m|せいで/m|電車が/s|止まって しまった。/p',
+ 'ぼくの/m|将来の/m|夢は/s|医者だ。/p',
+ '校庭の/m|すみで/m|小さな/m|花が/s|ひっそりと/m|さいて いる。/p',
+ '先生が/s|わたしたちに/m|大切な/m|ことを/m|教えて くれた。/p',
+ '湖の/m|水面に/m|朝日が/s|きらきらと/m|反射して いる。/p',
+ '古い/m|神社の/m|境内には/m|大きな/m|杉の木が/s|立って いる。/p',
+ 'わたしは/s|毎週/m|土曜日に/m|ピアノの/m|けいこを/m|して いる。/p',
+ '昨日の/m|試合は/s|とても/m|ぎりぎりの/m|勝負だった。/p',
+ 'この/m|地域では/m|昔から/m|お茶が/s|盛んに/m|作られて きた。/p',
+ '兄は/s|来年/m|海外へ/m|留学する。/p',
+ 'かれの/m|話は/s|とても/m|おもしろい。/p',
+ '川の/m|流れが/s|急に/m|速く/m|なった。/p',
+ '町じゅうに/m|さくらの/m|花びらが/s|ひらひらと/m|舞って いる。/p',
+ '森の/m|奥には/m|ふしぎな/m|生き物が/s|すんで いる。/p',
+ '彼女は/s|いつも/m|冷静に/m|物事を/m|判断する。/p',
+ 'ぼくは/s|夏休みに/m|家族で/m|北海道へ/m|旅行に/m|行った。/p',
+ '弟の/m|おこづかいは/s|もう/m|なくなった。/p',
+ '美しい/m|夕焼けが/s|山の/m|向こうに/m|広がって いる。/p',
+ 'だれもが/s|平和な/m|世の中を/m|のぞんで いる。/p',
+ '祖母は/s|毎朝/m|庭の/m|花に/m|水を/m|やる。/p',
+ 'かれの/m|親切な/m|行いが/s|みんなの/m|心を/m|動かした。/p',
+ 'きびしい/m|寒さが/s|ようやく/m|やわらいだ。/p',
+ 'わたしは/s|図書館で/m|歴史の/m|本を/m|何さつも/m|借りた。/p'
+];
+var BANK = {1:Q1, 2:Q2, 3:Q3};
+function band(g){ return g <= 2 ? 1 : (g <= 4 ? 2 : 3); }
+
+/* ---------- やくわりの なまえ ---------- */
+var LABEL = {
+  1: {s:'だれが', p:'どうする', m:''},
+  2: {s:'主語', p:'述語', m:'修飾語'},
+  3: {s:'主語', p:'述語', m:'修飾語'}
+};
+function roles(b){ return b === 1 ? ['s','p'] : ['s','p','m']; }
+
+function parse(str){
+  return str.split('|').map(function(t){
+    var i = t.lastIndexOf('/');
+    return {t:t.slice(0, i), r:t.slice(i + 1)};
+  });
+}
+
+/* ---------- きろく ---------- */
+var data = {best:{}, last:3};
+try{
+  var d = JSON.parse(localStorage.getItem(KEY));
+  if(d && typeof d === 'object'){ data.best = d.best || {}; data.last = d.last || 3; }
+}catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
+
+/* ---------- ぶひん ---------- */
+function $(id){ return document.getElementById(id); }
+function show(id){
+  ['screen-start','screen-game','screen-result','screen-print'].forEach(function(s){ $(s).hidden = (s !== id); });
+  window.scrollTo(0, 0);
+}
+function shuffle(a){
+  a = a.slice();
+  for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+var lastIdx = {};
+function makeRound(grade){
+  var b = band(grade), bank = BANK[b];
+  var prev = lastIdx[b] || {};
+  var idx = shuffle(bank.map(function(_, i){ return i; }));
+  idx.sort(function(x, y){ return (prev[x] ? 1 : 0) - (prev[y] ? 1 : 0); });
+  idx = shuffle(idx.slice(0, ROUND));
+  var used = {}; idx.forEach(function(i){ used[i] = true; });
+  lastIdx[b] = used;
+  return idx.map(function(i){ return parse(bank[i]); });
+}
+// その学年で とう やくわり（とわない やくわりは「なし」）
+function expected(ch, b){ return roles(b).indexOf(ch.r) >= 0 ? ch.r : ''; }
+
+/* ---------- スタート ---------- */
+var grade = data.last;
+var streak = 0;
+var st = null;
+
+function renderStartText(){
+  var b = band(grade), L = LABEL[b];
+  var ul = $('rules');
+  ul.innerHTML = '';
+  var items = (b === 1) ? [
+    'ぶんを いくつかの ことばに わけて あるよ',
+    'ことばを 1かい タップ ＝ 「だれが」（オレンジ）',
+    '2かい タップ ＝ 「どうする」（あお）',
+    '3かい タップ ＝ いろが きえて もとに もどるよ',
+    'さいごに 「こたえあわせ」を おそう'
+  ] : [
+    '文を いくつかの 言葉に 分けて あるよ',
+    '言葉を 1回 タップ ＝ 主語（オレンジ・だれが／なにが）',
+    '2回 タップ ＝ 述語（青・どうする／どんなだ／なんだ）',
+    '3回 タップ ＝ 修飾語（緑・ほかの 言葉を くわしく する 言葉）',
+    '4回 タップすると 色が きえて、もとに もどるよ',
+    '色を つけない 言葉も あるよ。さいごに 「こたえあわせ」'
+  ];
+  items.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+}
+
+function renderGrades(){
+  var box = $('grades');
+  box.innerHTML = '';
+  for(var g = 1; g <= 6; g++){
+    (function(g){
+      var b = document.createElement('button');
+      b.className = 'grade' + (g === grade ? ' sel' : '');
+      b.textContent = g + 'ねん';
+      b.onclick = function(){ grade = g; renderGrades(); };
+      box.appendChild(b);
+    })(g);
+  }
+  var best = data.best[grade] || 0;
+  var el = $('bestline');
+  el.innerHTML = '';
+  el.appendChild(document.createTextNode(grade + 'ねんの ベスト れんぞく：'));
+  var bb = document.createElement('b'); bb.textContent = best; el.appendChild(bb);
+  el.appendChild(document.createTextNode(' もん'));
+  renderStartText();
+}
+
+/* ---------- ゲーム ---------- */
+function newGame(resetStreak){
+  data.last = grade; save();
+  if(resetStreak) streak = 0;
+  st = {qs:makeRound(grade), i:0, correct:0, startBest:data.best[grade] || 0};
+  show('screen-game');
+  renderQ();
+}
+
+function renderTop(){
+  $('gradeLabel').textContent = grade + 'ねん ▾';
+  $('qNo').textContent = Math.min(st.i + 1, ROUND);
+  $('streak').textContent = streak;
+}
+
+function renderLegend(){
+  var b = band(grade), L = LABEL[b];
+  var lg = $('legend');
+  lg.innerHTML = '';
+  roles(b).forEach(function(r, k){
+    var c = document.createElement('span');
+    c.className = 'chip ' + r;
+    c.textContent = (k + 1) + (b === 1 ? 'かい ' : '回 ') + L[r];
+    lg.appendChild(c);
+  });
+  var n = roles(b).length;
+  $('askTxt').textContent = (b === 1)
+    ? 'ことばを タップして いろを ぬろう。1かい ＝ だれが、2かい ＝ どうする、' + (n + 1) + 'かいで もとに もどるよ。'
+    : '言葉を タップして 色を ぬろう。1回 ＝ 主語、2回 ＝ 述語、3回 ＝ 修飾語、' + (n + 1) + '回で もとに もどるよ。';
+}
+
+function nextRole(cur, b){
+  var order = [''].concat(roles(b));
+  return order[(order.indexOf(cur) + 1) % order.length];
+}
+
+function renderQ(){
+  var b = band(grade), L = LABEL[b];
+  var q = st.qs[st.i];
+  st.marks = q.map(function(){ return ''; });
+  st.checked = false;
+  renderTop();
+  renderLegend();
+  var box = $('sent');
+  box.innerHTML = '';
+  q.forEach(function(ch, k){
+    var btn = document.createElement('button');
+    btn.className = 'ck';
+    var t = document.createElement('span'); t.textContent = ch.t;
+    var sm = document.createElement('small'); sm.textContent = '';
+    btn.appendChild(t); btn.appendChild(sm);
+    btn.onclick = function(){
+      if(st.checked) return;
+      st.marks[k] = nextRole(st.marks[k], b);
+      paintChunk(btn, st.marks[k]);
+    };
+    box.appendChild(btn);
+  });
+  $('fb').hidden = true;
+  $('checkBtn').hidden = false;
+  $('nextBtn').hidden = true;
+}
+
+function paintChunk(btn, r){
+  var b = band(grade), L = LABEL[b];
+  btn.className = 'ck' + (r ? ' ' + r : '');
+  btn.lastChild.textContent = r ? L[r] : '';
+}
+
+function checkAnswer(){
+  if(st.checked) return;
+  st.checked = true;
+  var b = band(grade), L = LABEL[b];
+  var q = st.qs[st.i];
+  var btns = $('sent').children;
+  var ok = true;
+  q.forEach(function(ch, k){
+    var ex = expected(ch, b);
+    var wrong = (st.marks[k] !== ex);
+    if(wrong) ok = false;
+    paintChunk(btns[k], ex);
+    if(wrong) btns[k].classList.add('miss');
+    btns[k].classList.add('locked');
+  });
+  if(ok){
+    st.correct++; streak++;
+    if(streak > (data.best[grade] || 0)){ data.best[grade] = streak; save(); }
+  }else{
+    streak = 0;
+  }
+  renderTop();
+  $('fbV').className = 'v ' + (ok ? 'ok' : 'ng');
+  $('fbV').textContent = ok ? 'せいかい！' : 'ざんねん… あかい わくが ちがった ところ';
+  var s = '', p = '', m = [];
+  q.forEach(function(ch){
+    var t = ch.t.replace(/[。、]$/, '');
+    if(ch.r === 's') s = t;
+    if(ch.r === 'p') p = t;
+    if(ch.r === 'm' && b !== 1) m.push(t);
+  });
+  var txt = (b === 1)
+    ? '「だれが」は「' + s + '」、「どうする」は「' + p + '」だよ。'
+    : '主語は「' + s + '」、述語は「' + p + '」。' + (m.length ? '修飾語は「' + m.join('」「') + '」。' : '');
+  $('fbE').textContent = txt;
+  $('fb').hidden = false;
+  $('checkBtn').hidden = true;
+  var nb = $('nextBtn');
+  nb.textContent = (st.i + 1 >= ROUND) ? 'けっかを みる' : 'つぎへ';
+  nb.hidden = false;
+  try{ nb.focus(); }catch(e){}
+}
+
+function next(){
+  if(st.i + 1 >= ROUND){ finish(); return; }
+  st.i++;
+  renderQ();
+}
+
+function finish(){
+  var s = st.correct;
+  var face = s === ROUND ? '🎉' : (s >= 8 ? '😄' : (s >= 5 ? '🙂' : '💪'));
+  var title = s === ROUND ? 'ぜんぶ せいかい！すごい！' : (s >= 8 ? 'よく できました！' : (s >= 5 ? 'あと すこし！' : 'また ちょうせん しよう！'));
+  $('rFace').textContent = face;
+  $('rTitle').textContent = title;
+  $('rScore').textContent = s;
+  $('rStreak').textContent = streak;
+  $('rNew').hidden = !((data.best[grade] || 0) > st.startBest);
+  $('rBest').textContent = grade + 'ねんの ベスト れんぞく： ' + (data.best[grade] || 0) + ' もん';
+  show('screen-result');
+}
+
+/* ---------- プリント ---------- */
+var CIRC = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+
+function chunkSpan(ch, b, withLine){
+  var sp = document.createElement('span');
+  sp.className = 'c';
+  sp.textContent = ch.t;
+  if(withLine){
+    var r = expected(ch, b);
+    if(r) sp.classList.add('u-' + r);
+  }
+  return sp;
+}
+
+function buildPrint(){
+  var b = band(grade), L = LABEL[b];
+  var qs = makeRound(grade);
+  var box = $('sheets');
+  box.innerHTML = '';
+
+  function head(s, title){
+    var h = document.createElement('h3'); h.textContent = title; s.appendChild(h);
+  }
+  function legend(s){
+    var lg = document.createElement('div'); lg.className = 'legendp';
+    var defs = (b === 1)
+      ? [['s','「だれが・なにが」','―――'],['p','「どうする・どんなだ」','═══']]
+      : [['s','主語','―――'],['p','述語','═══'],['m','修飾語','〜〜〜']];
+    defs.forEach(function(d){
+      var sp = document.createElement('span');
+      var k = document.createElement('span'); k.className = 'k'; k.textContent = d[2];
+      sp.appendChild(k);
+      sp.appendChild(document.createTextNode(' ' + d[1]));
+      lg.appendChild(sp);
+    });
+    s.appendChild(lg);
+  }
+
+  // もんだい
+  var s1 = document.createElement('div'); s1.className = 'sheet page1';
+  head(s1, '主語・述語さがし もんだい（' + grade + '年）');
+  var info = document.createElement('div'); info.className = 'info';
+  ['なまえ：','ひづけ：　　月　　日','てん：　　／ 10'].forEach(function(t){ var sp = document.createElement('span'); sp.textContent = t; info.appendChild(sp); });
+  s1.appendChild(info);
+  var lead = document.createElement('p'); lead.className = 'lead2';
+  lead.textContent = (b === 1)
+    ? 'つぎの ぶんの 「だれが（なにが）」に ―――、「どうする（どんなだ）」に ═══ の せんを ひきましょう。'
+    : '次の 文の 主語に ―――、述語に ═══、修飾語に 〜〜〜 の 線を 引きましょう。（線を 引かない 言葉も あります）';
+  s1.appendChild(lead);
+  legend(s1);
+  qs.forEach(function(q, n){
+    var d = document.createElement('div'); d.className = 'pq';
+    d.appendChild(document.createTextNode(CIRC[n] + ' '));
+    q.forEach(function(ch){ d.appendChild(chunkSpan(ch, b, false)); });
+    s1.appendChild(d);
+  });
+  $('sheets').appendChild(s1);
+
+  // こたえ
+  var s2 = document.createElement('div'); s2.className = 'sheet page2';
+  head(s2, '主語・述語さがし こたえ（' + grade + '年）');
+  legend(s2);
+  qs.forEach(function(q, n){
+    var d = document.createElement('div'); d.className = 'pq';
+    d.appendChild(document.createTextNode(CIRC[n] + ' '));
+    q.forEach(function(ch){ d.appendChild(chunkSpan(ch, b, true)); });
+    s2.appendChild(d);
+  });
+  $('sheets').appendChild(s2);
+}
+function openPrint(){ buildPrint(); show('screen-print'); }
+
+/* ---------- ボタン ---------- */
+/* 左上の「○ねん」→ かくにん */
+function openModal(){ $('modal').hidden = false; try{ $('mContinue').focus(); }catch(e){} }
+function closeModal(){ $('modal').hidden = true; }
+$('gradeLabel').onclick = openModal;
+$('mContinue').onclick = closeModal;
+$('mQuit').onclick = function(){
+  closeModal();
+  st = null;
+  renderGrades();
+  show('screen-start');
+};
+$('modal').addEventListener('click', function(e){ if(e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+$('startBtn').onclick = function(){ newGame(true); };
+$('printBtn').onclick = openPrint;
+$('printBtn2').onclick = openPrint;
+$('checkBtn').onclick = checkAnswer;
+$('nextBtn').onclick = next;
+$('againBtn').onclick = function(){ newGame(false); };
+$('backBtn').onclick = function(){ renderGrades(); show('screen-start'); };
+$('reroll').onclick = buildPrint;
+$('printBack').onclick = function(){ renderGrades(); show('screen-start'); };
+$('doPrint').onclick = function(){ window.print(); };
+
+renderGrades();
+})();
+</script>
+</body>
+</html>

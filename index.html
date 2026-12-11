@@ -16,7 +16,7 @@ h1{margin:8px 0 4px;text-align:center;font-size:2rem;color:var(--main-d);letter-
 .card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 0 rgba(0,0,0,.08);margin-bottom:12px}
 .card h2{margin:0 0 8px;font-size:1.1rem}
 .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-button{font:inherit;cursor:pointer;border:none;border-radius:14px;padding:10px 14px;color:#fff;background:var(--main);box-shadow:0 3px 0 var(--main-d);touch-action:manipulation}
+button{-webkit-tap-highlight-color:transparent;font:inherit;cursor:pointer;border:none;border-radius:14px;padding:10px 14px;color:#fff;background:var(--main);box-shadow:0 3px 0 var(--main-d);touch-action:manipulation}
 button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--main-d)}
 button:disabled{cursor:default}
 .grade{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:none;font-size:1.2rem;padding:12px 4px}
@@ -39,6 +39,21 @@ button:disabled{cursor:default}
 .ask{background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 3px 0 rgba(0,0,0,.08);margin-bottom:10px;font-size:1rem}
 .legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .chip{border-radius:999px;padding:1px 10px;font-size:.85rem;border:2px solid #ccc;background:#fff}
+.helpline{margin-top:8px;text-align:right}
+.helpbtn{background:#fff;color:var(--main-d);border:2px solid var(--main);box-shadow:none;border-radius:999px;padding:3px 14px;font-size:.9rem}
+.helpbtn:active{box-shadow:none}
+.help .hrow{margin:0 0 12px;font-size:1rem}
+.help .hrow .chip{font-size:.95rem;margin-right:6px}
+.help .ex{display:block;margin-top:2px;font-size:1.05rem}
+.help .sample{background:#f6fbf4;border-radius:14px;padding:10px 12px;margin:4px 0 12px;font-size:1.15rem;line-height:2.1}
+.help .sample small{display:block;font-size:.8rem;color:#555;line-height:1.4;margin-bottom:2px}
+.help h3{margin:10px 0 4px;font-size:1rem;color:var(--main-d)}
+.help ol{margin:0;padding-left:1.4em;font-size:1rem}
+.hl{padding:1px 6px;border-radius:8px;border:2px solid transparent;margin:0 1px}
+.hl.s{background:var(--s-bg);border-color:var(--s-bd)}
+.hl.p{background:var(--p-bg);border-color:var(--p-bd)}
+.hl.m{background:var(--m-bg);border-color:var(--m-bd)}
+.modal .box.scroll{max-height:88vh;overflow-y:auto}
 .chip.s{background:var(--s-bg);border-color:var(--s-bd)}
 .chip.p{background:var(--p-bg);border-color:var(--p-bd)}
 .chip.m{background:var(--m-bg);border-color:var(--m-bd)}
@@ -104,6 +119,10 @@ button:disabled{cursor:default}
       <p class="best" id="bestline"></p>
     </div>
     <div class="card">
+      <h2 id="helpStartTitle">ことばの いみ</h2>
+      <div class="help" id="helpStart"></div>
+    </div>
+    <div class="card">
       <h2>あそびかた</h2>
       <ul class="rules" id="rules"></ul>
     </div>
@@ -121,6 +140,7 @@ button:disabled{cursor:default}
     <div class="ask">
       <div id="askTxt"></div>
       <div class="legend" id="legend"></div>
+      <div class="helpline"><button class="helpbtn" id="helpBtn" type="button" aria-haspopup="dialog">？ ことばの いみ</button></div>
     </div>
     <div class="sentbox"><div class="sent" id="sent"></div></div>
     <div class="fb" id="fb" hidden>
@@ -166,6 +186,14 @@ button:disabled{cursor:default}
     <p>「おわる」を おすと、いまの もんだいは おわって、がくねんを えらぶ がめんに もどるよ。</p>
     <button class="big" id="mContinue">つづける</button>
     <button class="big plain" id="mQuit">おわる</button>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="hTitle" hidden>
+  <div class="box scroll">
+    <h2 id="hTitle">ことばの いみ</h2>
+    <div class="help" id="helpGame"></div>
+    <button class="big" id="hClose">とじる</button>
   </div>
 </div>
 
@@ -333,8 +361,64 @@ var grade = data.last;
 var streak = 0;
 var st = null;
 
+/* ---------- ことばの いみ（せつめい） ---------- */
+// parts = [[もじ, やくわり(s/p/m/''), ...]] を いろつきで ならべる
+function exSpan(parts){
+  var box = document.createElement('span');
+  parts.forEach(function(p){
+    if(p[1]){
+      var h = document.createElement('span'); h.className = 'hl ' + p[1]; h.textContent = p[0]; box.appendChild(h);
+    }else{
+      box.appendChild(document.createTextNode(p[0]));
+    }
+  });
+  return box;
+}
+function helpRow(box, role, label, desc, exParts){
+  var d = document.createElement('div'); d.className = 'hrow';
+  var c = document.createElement('span'); c.className = 'chip ' + role; c.textContent = label;
+  d.appendChild(c);
+  d.appendChild(document.createTextNode(desc));
+  var e = document.createElement('span'); e.className = 'ex';
+  e.appendChild(document.createTextNode('れい） '));
+  e.appendChild(exSpan(exParts));
+  d.appendChild(e);
+  box.appendChild(d);
+}
+function buildHelp(box, b){
+  box.innerHTML = '';
+  if(b === 1){
+    helpRow(box, 's', 'だれが', '「だれが」「なにが」にあたる ことば。', [['ねこが','s'],[' あるく。','']]);
+    helpRow(box, 'p', 'どうする', '「どうする」「どんなだ」「なんだ」にあたる ことば。', [['ねこが ',''],['あるく。','p']]);
+    var s = document.createElement('div'); s.className = 'sample';
+    var sm = document.createElement('small'); sm.textContent = 'いろを ぬると こうなるよ'; s.appendChild(sm);
+    s.appendChild(exSpan([['ねこが','s'],[' にわを ',''],['あるく。','p']]));
+    box.appendChild(s);
+    var n = document.createElement('p'); n.style.margin = '0'; n.style.fontSize = '.9rem';
+    n.textContent = '「にわを」のように、いろを ぬらない ことばも あるよ。';
+    box.appendChild(n);
+  }else{
+    helpRow(box, 's', '主語', '「だれが」「なにが」にあたる 言葉。文の 中心です。', [['ねこが','s'],[' 歩く。','']]);
+    helpRow(box, 'p', '述語', '「どうする」「どんなだ」「なんだ」にあたる 言葉。文の 終わりに 来ることが 多いです。', [['ねこが ',''],['歩く。','p']]);
+    helpRow(box, 'm', '修飾語', 'ほかの 言葉を くわしく 説明する 言葉。「いつ・どこで・どのように・なにを」などを あらわします。', [['ねこが ',''],['庭を','m'],[' ',''],['ゆっくり','m'],[' 歩く。','']]);
+    var s = document.createElement('div'); s.className = 'sample';
+    var sm = document.createElement('small'); sm.textContent = '色を ぬると こうなるよ'; s.appendChild(sm);
+    s.appendChild(exSpan([['弟は','s'],[' ',''],['公園で','m'],[' ',''],['元気に','m'],[' ',''],['遊ぶ。','p']]));
+    box.appendChild(s);
+    var h = document.createElement('h3'); h.textContent = '見つけ方の コツ'; box.appendChild(h);
+    var ol = document.createElement('ol');
+    ['まず 文の 終わりを 見て、述語を さがそう。',
+     '「だれが・なにが」にあたる 言葉を さがして、主語に しよう。',
+     'のこりの 言葉で、ほかの 言葉を くわしく して いる ものが 修飾語だよ。'].forEach(function(t){
+      var li = document.createElement('li'); li.textContent = t; ol.appendChild(li);
+    });
+    box.appendChild(ol);
+  }
+}
+
 function renderStartText(){
   var b = band(grade), L = LABEL[b];
+  buildHelp($('helpStart'), b);
   var ul = $('rules');
   ul.innerHTML = '';
   var items = (b === 1) ? [
@@ -592,6 +676,20 @@ function openPrint(){ buildPrint(); show('screen-print'); }
 function openModal(){ $('modal').hidden = false; try{ $('mContinue').focus(); }catch(e){} }
 function closeModal(){ $('modal').hidden = true; }
 $('gradeLabel').onclick = openModal;
+
+/* 「？ ことばの いみ」 */
+function openHelp(){
+  buildHelp($('helpGame'), band(grade));
+  $('helpModal').hidden = false;
+  var bx = $('helpModal').firstElementChild;
+  bx.scrollTop = 0;                                   // いつも いちばん うえから よめる
+  try{ $('hClose').focus({preventScroll:true}); }catch(e){}
+  bx.scrollTop = 0;
+}
+function closeHelp(){ $('helpModal').hidden = true; }
+$('helpBtn').onclick = openHelp;
+$('hClose').onclick = closeHelp;
+$('helpModal').addEventListener('click', function(e){ if(e.target === $('helpModal')) closeHelp(); });
 $('mContinue').onclick = closeModal;
 $('mQuit').onclick = function(){
   closeModal();
@@ -600,7 +698,11 @@ $('mQuit').onclick = function(){
   show('screen-start');
 };
 $('modal').addEventListener('click', function(e){ if(e.target === $('modal')) closeModal(); });
-document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape') return;
+  if(!$('helpModal').hidden) closeHelp();
+  else if(!$('modal').hidden) closeModal();
+});
 
 $('startBtn').onclick = function(){ newGame(true); };
 $('printBtn').onclick = openPrint;

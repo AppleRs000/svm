@@ -157,7 +157,7 @@ button:disabled{cursor:default}
       <p class="face" id="rFace"></p>
       <h2 id="rTitle"></h2>
       <p class="num"><span id="rScore">0</span> / 10</p>
-      <p>いま つづいて いる れんぞく せいかい： <b id="rStreak">0</b></p>
+      <p>いまの れんぞく せいかい： <b id="rStreak">0</b></p>
       <p class="newrec" id="rNew" hidden>しんきろく！すごい！</p>
       <p id="rBest"></p>
     </div>
@@ -183,7 +183,7 @@ button:disabled{cursor:default}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" hidden>
   <div class="box">
     <h2 id="mTitle">ゲームを どうしますか？</h2>
-    <p>「おわる」を おすと、いまの もんだいは おわって、がくねんを えらぶ がめんに もどるよ。</p>
+    <p>「おわる」を おすと、ゲームを やめて、がくねんを えらぶ がめんに もどるよ。</p>
     <button class="big" id="mContinue">つづける</button>
     <button class="big plain" id="mQuit">おわる</button>
   </div>
@@ -280,7 +280,7 @@ var Q3 = [
  '図書館では/m|多くの/m|人が/s|静かに/m|本を/m|読んで いる。/p',
  'この/m|町の/m|祭りは/s|百年以上/m|前から/m|続いて いる。/p',
  '夜空に/m|無数の/m|星が/s|かがやいて いる。/p',
- 'かれは/s|いつも/m|友だちの/m|ために/m|一生けんめい/m|働く。/p',
+ '彼は/s|いつも/m|友だちの/m|ために/m|一生けんめい/m|働く。/p',
  '台風の/m|せいで/m|電車が/s|止まって しまった。/p',
  'ぼくの/m|将来の/m|夢は/s|医者だ。/p',
  '校庭の/m|すみで/m|小さな/m|花が/s|ひっそりと/m|さいて いる。/p',
@@ -288,10 +288,10 @@ var Q3 = [
  '湖の/m|水面に/m|朝日が/s|きらきらと/m|反射して いる。/p',
  '古い/m|神社の/m|境内には/m|大きな/m|杉の木が/s|立って いる。/p',
  'わたしは/s|毎週/m|土曜日に/m|ピアノの/m|けいこを/m|して いる。/p',
- '昨日の/m|試合は/s|とても/m|ぎりぎりの/m|勝負だった。/p',
+ '昨日の/m|試合は/s|とても/m|きびしい/m|勝負だった。/p',
  'この/m|地域では/m|昔から/m|お茶が/s|盛んに/m|作られて きた。/p',
  '兄は/s|来年/m|海外へ/m|留学する。/p',
- 'かれの/m|話は/s|とても/m|おもしろい。/p',
+ '彼の/m|話は/s|とても/m|おもしろい。/p',
  '川の/m|流れが/s|急に/m|速く/m|なった。/p',
  '町じゅうに/m|さくらの/m|花びらが/s|ひらひらと/m|舞って いる。/p',
  '森の/m|奥には/m|ふしぎな/m|生き物が/s|すんで いる。/p',
@@ -409,7 +409,7 @@ function buildHelp(box, b){
     var ol = document.createElement('ol');
     ['まず 文の 終わりを 見て、述語を さがそう。',
      '「だれが・なにが」にあたる 言葉を さがして、主語に しよう。',
-     'のこりの 言葉で、ほかの 言葉を くわしく して いる ものが 修飾語だよ。'].forEach(function(t){
+     'のこりの 言葉の 中で、ほかの 言葉を くわしく 説明している 言葉が 修飾語だよ。'].forEach(function(t){
       var li = document.createElement('li'); li.textContent = t; ol.appendChild(li);
     });
     box.appendChild(ol);
@@ -433,7 +433,7 @@ function renderStartText(){
     '2回 タップ ＝ 述語（青・どうする／どんなだ／なんだ）',
     '3回 タップ ＝ 修飾語（緑・ほかの 言葉を くわしく する 言葉）',
     '4回 タップすると 色が きえて、もとに もどるよ',
-    '色を つけない 言葉も あるよ。さいごに 「こたえあわせ」'
+    '色を つけない 言葉も あるよ。さいごに 「こたえあわせ」を おそう。'
   ];
   items.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
 }
@@ -453,7 +453,7 @@ function renderGrades(){
   var best = data.best[grade] || 0;
   var el = $('bestline');
   el.innerHTML = '';
-  el.appendChild(document.createTextNode(grade + 'ねんの ベスト れんぞく：'));
+  el.appendChild(document.createTextNode(grade + 'ねんの れんぞく せいかい きろく：'));
   var bb = document.createElement('b'); bb.textContent = best; el.appendChild(bb);
   el.appendChild(document.createTextNode(' もん'));
   renderStartText();
@@ -560,7 +560,7 @@ function checkAnswer(){
   }
   renderTop();
   $('fbV').className = 'v ' + (ok ? 'ok' : 'ng');
-  $('fbV').textContent = ok ? 'せいかい！' : 'ざんねん… あかい わくが ちがった ところ';
+  $('fbV').textContent = ok ? 'せいかい！' : 'ざんねん… あかい わくの ところが ちがっていたよ';
   var s = '', p = '', m = [];
   q.forEach(function(ch){
     var t = ch.t.replace(/[。、]$/, '');
@@ -595,7 +595,7 @@ function finish(){
   $('rScore').textContent = s;
   $('rStreak').textContent = streak;
   $('rNew').hidden = !((data.best[grade] || 0) > st.startBest);
-  $('rBest').textContent = grade + 'ねんの ベスト れんぞく： ' + (data.best[grade] || 0) + ' もん';
+  $('rBest').textContent = grade + 'ねんの れんぞく せいかい きろく： ' + (data.best[grade] || 0) + ' もん';
   show('screen-result');
 }
 
@@ -625,7 +625,7 @@ function buildPrint(){
   function legend(s){
     var lg = document.createElement('div'); lg.className = 'legendp';
     var defs = (b === 1)
-      ? [['s','「だれが・なにが」','―――'],['p','「どうする・どんなだ」','═══']]
+      ? [['s','「だれが・なにが」','―――'],['p','「どうする・どんなだ・なんだ」','═══']]
       : [['s','主語','―――'],['p','述語','═══'],['m','修飾語','〜〜〜']];
     defs.forEach(function(d){
       var sp = document.createElement('span');
@@ -645,8 +645,8 @@ function buildPrint(){
   s1.appendChild(info);
   var lead = document.createElement('p'); lead.className = 'lead2';
   lead.textContent = (b === 1)
-    ? 'つぎの ぶんの 「だれが（なにが）」に ―――、「どうする（どんなだ）」に ═══ の せんを ひきましょう。'
-    : '次の 文の 主語に ―――、述語に ═══、修飾語に 〜〜〜 の 線を 引きましょう。（線を 引かない 言葉も あります）';
+    ? 'つぎの ぶんの 「だれが（なにが）」に あたる ことばに ―――、「どうする（どんなだ・なんだ）」に あたる ことばに ═══ の せんを ひきましょう。'
+    : '次の 文の 主語に あたる 言葉に ―――、述語に あたる 言葉に ═══、修飾語に あたる 言葉に 〜〜〜 の 線を 引きましょう。（線を 引かない 言葉も あります）';
   s1.appendChild(lead);
   legend(s1);
   qs.forEach(function(q, n){
